@@ -139,7 +139,7 @@ class Mem0:
         for rel, record in vector_hits:
             if scope is not None and record.scope != scope:
                 continue
-            if record.user_id != user_id and record.scope == "user":
+            if record.user_id != user_id:
                 continue
             recency = self._recency_score(record, now)
             score = (self.config.w_relevance * rel
@@ -147,7 +147,7 @@ class Mem0:
                      + self.config.w_recency * recency)
             fused[record.rid] = (score, record)
         for record in self.kv.by_user(user_id):
-            if record.rid in fused:
+            if record.rid in fused or (scope is not None and record.scope != scope):
                 continue
             recency = self._recency_score(record, now)
             score = (self.config.w_relevance * 0.4
@@ -220,11 +220,20 @@ def main() -> None:
     for score, record in mem.search("what is ava building", user_id="ava", top_k=3):
         print(f"  {score:.3f}  {record.rid}  {record.text}")
 
+    mem.add(
+        "bob asked for a copy of the refund invoice",
+        user_id="bob", session_id="s010", scope="session",
+        importance=0.5, tags=("billing",),
+    )
     print("\nscope isolation: bob's refund does not leak to ava's search")
     hits = mem.search("refund invoice", user_id="ava", top_k=5)
-    print(f"  ava results: {len(hits)}  (expect 0 user-scoped hits from bob)")
+    print(f"  ava results: {len(hits)}  (expect 0 hits from bob)")
     for score, record in hits:
         print(f"    {score:.3f}  {record.user_id}  {record.text}")
+    session_hits = mem.search("refund invoice", user_id="ava", scope="session", top_k=5)
+    print(f"  ava session-scope results: {len(session_hits)}  (expect 0)")
+    bob_hits = mem.search("refund invoice", user_id="bob", scope="session", top_k=5)
+    print(f"  bob session-scope results: {len(bob_hits)}  (expect 1, bob's own session record)")
 
     print()
     print("fusion: relevance + importance + recency. per-product weight tuning.")
