@@ -660,7 +660,8 @@ function runDemo(): void {
 
   for (const q of queries) {
     const messages: Message[] = [{ role: "user", content: q }];
-    if (exactC.get("gpt-4o", messages, 0.0)) {
+    const route = routeModel(q);
+    if (exactC.get(route.model, messages, 0.0)) {
       trackerAfter.logCall("gpt-4o-mini", 0, 0, { latencyMs: 5, cacheStatus: "hit" });
       continue;
     }
@@ -668,7 +669,6 @@ function runDemo(): void {
       trackerAfter.logCall("gpt-4o-mini", 0, 0, { latencyMs: 15, cacheStatus: "hit" });
       continue;
     }
-    const route = routeModel(q);
     const r = simulateLlmCall(route.model, q);
     trackerAfter.logCall(route.model, r.input_tokens, r.output_tokens, { latencyMs: r.latency_ms, cacheStatus: "miss" });
     exactC.put(route.model, messages, 0.0, r.response);
