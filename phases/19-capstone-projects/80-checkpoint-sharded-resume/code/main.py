@@ -99,7 +99,7 @@ def _serialize_state(state: dict) -> bytes:
 def _deserialize_state(data: bytes) -> dict:
     import io
     buf = io.BytesIO(data)
-    return torch.load(buf, weights_only=False)
+    return torch.load(buf, weights_only=True)
 
 
 def save_sharded(per_rank_state: list, dest_dir: str, step: int,

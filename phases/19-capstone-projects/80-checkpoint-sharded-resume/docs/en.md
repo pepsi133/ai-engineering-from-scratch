@@ -48,7 +48,7 @@ flowchart TD
 }
 ```
 
-Three fields are load-bearing. `world_size` makes a resume on a different size loudly fail rather than silently corrupt. `sha256` per shard catches partial or corrupted writes. `param_shard_offset` and `param_shard_numel` per shard let the loader reconstruct the flat parameter tensor at the correct position.
+Three fields are load-bearing. `world_size` makes a resume on a different size loudly fail rather than silently corrupt. `sha256` per shard catches partial or corrupted writes. `param_shard_offset` and `param_shard_numel` per shard let the loader reconstruct the flat parameter tensor at the correct position. The hashes do not make a shard from someone else safe, because the manifest that holds them sits in the same folder. So `load_sharded` reads each shard with `torch.load(..., weights_only=True)`, which accepts only tensors and plain values (Phase 19 lesson 47).
 
 ### Atomic write
 

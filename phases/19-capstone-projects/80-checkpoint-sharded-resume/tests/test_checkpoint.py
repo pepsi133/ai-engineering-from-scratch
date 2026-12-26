@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import pickle
 import shutil
 import sys
 import tempfile
@@ -22,6 +23,10 @@ from main import (  # noqa: E402
     rotate_checkpoints,
     save_sharded,
 )
+
+
+class _ArbitraryObject:
+    pass
 
 
 class TestCheckpoint(unittest.TestCase):
@@ -83,6 +88,14 @@ class TestCheckpoint(unittest.TestCase):
     def test_missing_manifest_raises(self):
         with self.assertRaises(CheckpointError):
             load_sharded(self.workdir, expected_world_size=self.world_size)
+
+    def test_load_refuses_pickled_objects(self):
+        step_dir = os.path.join(self.workdir, "step_0006")
+        states = [dict(s) for s in self.states]
+        states[1]["payload"] = _ArbitraryObject()
+        save_sharded(states, step_dir, step=6)
+        with self.assertRaises(pickle.UnpicklingError):
+            load_sharded(step_dir, expected_world_size=self.world_size)
 
 
 if __name__ == "__main__":

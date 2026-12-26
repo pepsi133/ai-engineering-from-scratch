@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import pickle
 import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -20,8 +22,13 @@ from main import (  # noqa: E402
     flat_param_numel,
     load_sharded,
     run_e2e,
+    save_sharded,
     verify_resume,
 )
+
+
+class _ArbitraryObject:
+    pass
 
 
 class TestEndToEnd(unittest.TestCase):
@@ -69,6 +76,14 @@ class TestEndToEnd(unittest.TestCase):
         for s, loss in enumerate(losses):
             self.assertFalse(loss != loss, msg=f"NaN at step {s}")
             self.assertFalse(loss == float("inf"), msg=f"inf at step {s}")
+
+
+class TestCheckpointLoad(unittest.TestCase):
+    def test_load_refuses_pickled_objects(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            save_sharded([{"rank": 0, "payload": _ArbitraryObject()}], tmp, step=CHECKPOINT_STEP)
+            with self.assertRaises(pickle.UnpicklingError):
+                load_sharded(tmp, expected_world_size=1)
 
 
 if __name__ == "__main__":

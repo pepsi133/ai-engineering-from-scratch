@@ -233,7 +233,7 @@ def _serialize(state: dict) -> bytes:
 
 def _deserialize(data: bytes) -> dict:
     import io
-    return torch.load(io.BytesIO(data), weights_only=False)
+    return torch.load(io.BytesIO(data), weights_only=True)
 
 
 def save_sharded(per_rank_state: list, dest_dir: str, step: int) -> dict:
