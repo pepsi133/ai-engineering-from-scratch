@@ -36,7 +36,7 @@ flowchart LR
 
 | Field | Why it matters |
 |-------|----------------|
-| `command` | Exact argv, no shell expansion surprises |
+| `command` | Argv, no shell expansion surprises; redacted like the output, so not an exact copy of what ran |
 | `stdout_tail` | Last N lines, deterministic truncation |
 | `stderr_tail` | Last N lines, separate from stdout |
 | `exit_code` | The unambiguous success signal |
@@ -81,7 +81,7 @@ Output: three feedback records appended to `feedback_record.jsonl`, the last one
 
 Three patterns harden the runner enough to ship.
 
-**Redact at write, not at read.** Any record that touches stdout or stderr can leak secrets. The runner ships a redaction pass before the JSONL append: strip lines matching `^Bearer `, `password=`, `api[_-]?key=`, `AKIA[0-9A-Z]{16}` (AWS), `xox[baprs]-` (Slack). Redaction at read time is a foot-gun; the file on disk is what an attacker reaches. Audit the redaction patterns quarterly against the production runtime's observed secret formats.
+**Redact at write, not at read.** Any record that touches argv, stdout or stderr can leak secrets. The runner ships a redaction pass before the JSONL append: strip lines matching `^Bearer `, `password=`, `api[_-]?key=`, `AKIA[0-9A-Z]{16}` (AWS), `xox[baprs]-` (Slack). Redaction at read time is a foot-gun; the file on disk is what an attacker reaches. Audit the redaction patterns quarterly against the production runtime's observed secret formats.
 
 **Rotation policy, not a single file.** Cap `feedback_record.jsonl` at 1 MB per file; on overflow rotate to `.1`, `.2`, drop `.5`. The agent's loop only reads the current file, so the runtime cost is bounded. CI artifact storage gets the full rotated set. Without rotation the file becomes the bottleneck on every loader call.
 

@@ -1,7 +1,7 @@
 """Wrap subprocess.run with structured capture, secret redaction, rotation, and command lineage.
 
-Every shell command goes through run_with_feedback. Records carry argv, redacted
-stdout/stderr tails, exit code, duration, started_at, agent note, and a
+Every shell command goes through run_with_feedback. Records carry redacted argv,
+redacted stdout/stderr tails, exit code, duration, started_at, agent note, and a
 command_id/parent_command_id pair so retries trace back to their origin. The
 JSONL file rotates at 1 MB to keep loader memory bounded.
 
@@ -67,6 +67,16 @@ def redact(text: str) -> tuple[str, int]:
     return out, hits
 
 
+def redact_argv(command: list[str]) -> tuple[list[str], int]:
+    parts: list[str] = []
+    hits = 0
+    for part in command:
+        red, n = redact(part)
+        parts.append(red)
+        hits += n
+    return parts, hits
+
+
 def deterministic_tail(text: str, head: int = HEAD_LINES, tail: int = TAIL_LINES) -> tuple[str, int]:
     lines = text.splitlines()
     if len(lines) <= head + tail:
@@ -108,10 +118,11 @@ def run_with_feedback(
 ) -> FeedbackRecord:
     started = time.time()
     command_id = uuid.uuid4().hex[:12]
+    safe_command, cmd_hits = redact_argv(command)
     base_kwargs = dict(
         command_id=command_id,
         parent_command_id=parent_command_id,
-        command=command,
+        command=safe_command,
         started_at=started,
         agent_note=agent_note,
     )
@@ -124,7 +135,7 @@ def run_with_feedback(
             exit_code=completed.returncode,
             duration_ms=int((time.time() - started) * 1000),
             truncations={"stdout": cut_out, "stderr": cut_err},
-            redactions={"stdout": red_out, "stderr": red_err},
+            redactions={"command": cmd_hits, "stdout": red_out, "stderr": red_err},
             **base_kwargs,
         )
     except subprocess.TimeoutExpired as exc:
@@ -138,7 +149,7 @@ def run_with_feedback(
             duration_ms=int((time.time() - started) * 1000),
             error=f"timeout after {timeout_s}s",
             truncations={"stdout": cut_out, "stderr": cut_err},
-            redactions={"stdout": red_out, "stderr": red_err},
+            redactions={"command": cmd_hits, "stdout": red_out, "stderr": red_err},
             **base_kwargs,
         )
     except FileNotFoundError as exc:
@@ -147,6 +158,7 @@ def run_with_feedback(
             exit_code=None,
             duration_ms=int((time.time() - started) * 1000),
             error=str(exc),
+            redactions={"command": cmd_hits},
             **base_kwargs,
         )
 

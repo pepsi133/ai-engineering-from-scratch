@@ -115,6 +115,16 @@ function redact(text: string): [string, number] {
   return [out, hits];
 }
 
+function redactArgv(command: string[]): [string[], number] {
+  let hits = 0;
+  const parts = command.map((part) => {
+    const [red, n] = redact(part);
+    hits += n;
+    return red;
+  });
+  return [parts, hits];
+}
+
 function deterministicTail(text: string, head = HEAD_LINES, tail = TAIL_LINES): [string, number] {
   const lines = splitlines(text);
   if (lines.length <= head + tail) {
@@ -162,10 +172,11 @@ function runWithFeedback(
 ): FeedbackRecord {
   const started = nowSeconds();
   const commandId = randomUUID().replace(/-/g, "").slice(0, 12);
+  const [safeCommand, cmdHits] = redactArgv(command);
   const base = {
     command_id: commandId,
     parent_command_id: parentCommandId,
-    command,
+    command: safeCommand,
     started_at: started,
     agent_note: agentNote,
   };
@@ -186,7 +197,7 @@ function runWithFeedback(
       agent_note: base.agent_note,
       error: `[Errno 2] No such file or directory: ${pyStr(command[0])}`,
       truncations: {},
-      redactions: {},
+      redactions: { command: cmdHits },
     };
   } else if (completed.error && errCode !== "ETIMEDOUT") {
     throw completed.error;
@@ -206,7 +217,7 @@ function runWithFeedback(
       agent_note: base.agent_note,
       error: timedOut ? `timeout after ${pyFloat(timeoutS)}s` : null,
       truncations: { stdout: cutOut, stderr: cutErr },
-      redactions: { stdout: redOut, stderr: redErr },
+      redactions: { command: cmdHits, stdout: redOut, stderr: redErr },
     };
   }
 
