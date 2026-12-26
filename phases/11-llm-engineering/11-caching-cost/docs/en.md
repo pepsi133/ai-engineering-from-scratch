@@ -695,7 +695,8 @@ def run_demo():
 
     for q in queries:
         messages = [{"role": "user", "content": q}]
-        cached = exact_c.get("gpt-4o", messages, 0.0)
+        route = route_model(q)
+        cached = exact_c.get(route["model"], messages, 0.0)
         if cached:
             tracker_after.log_call("gpt-4o-mini", 0, 0, latency_ms=5, cache_status="hit")
             continue
@@ -703,7 +704,6 @@ def run_demo():
         if sem_cached:
             tracker_after.log_call("gpt-4o-mini", 0, 0, latency_ms=15, cache_status="hit")
             continue
-        route = route_model(q)
         result = simulate_llm_call(route["model"], q)
         tracker_after.log_call(route["model"], result["input_tokens"], result["output_tokens"], latency_ms=result["latency_ms"], cache_status="miss")
         exact_c.put(route["model"], messages, 0.0, result["response"])
