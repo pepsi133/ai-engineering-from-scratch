@@ -165,14 +165,14 @@ class Mem0 {
     const fused = new Map<string, [number, MemRecord]>();
     for (const [rel, record] of vectorHits) {
       if (scope !== null && record.scope !== scope) continue;
-      if (record.userId !== opts.userId && record.scope === "user") continue;
+      if (record.userId !== opts.userId) continue;
       const recency = this.recencyScore(record, now);
       const score =
         this.config.wRelevance * rel + this.config.wImportance * record.importance + this.config.wRecency * recency;
       fused.set(record.rid, [score, record]);
     }
     for (const record of this.kv.byUser(opts.userId)) {
-      if (fused.has(record.rid)) continue;
+      if (fused.has(record.rid) || (scope !== null && record.scope !== scope)) continue;
       const recency = this.recencyScore(record, now);
       const score =
         this.config.wRelevance * 0.4 + this.config.wImportance * record.importance + this.config.wRecency * recency;
@@ -253,10 +253,21 @@ function main(): void {
     console.log(`  ${score.toFixed(3)}  ${record.rid}  ${record.text}`);
   }
 
+  mem.add("bob asked for a copy of the refund invoice", {
+    userId: "bob",
+    sessionId: "s010",
+    scope: "session",
+    importance: 0.5,
+    tags: ["billing"],
+  });
   console.log("\nscope isolation: bob's refund does not leak to ava's search");
   const hits = mem.search("refund invoice", { userId: "ava", topK: 5 });
-  console.log(`  ava results: ${hits.length}  (expect 0 user-scoped hits from bob)`);
+  console.log(`  ava results: ${hits.length}  (expect 0 hits from bob)`);
   for (const [score, record] of hits) console.log(`    ${score.toFixed(3)}  ${record.userId}  ${record.text}`);
+  const sessionHits = mem.search("refund invoice", { userId: "ava", scope: "session", topK: 5 });
+  console.log(`  ava session-scope results: ${sessionHits.length}  (expect 0)`);
+  const bobHits = mem.search("refund invoice", { userId: "bob", scope: "session", topK: 5 });
+  console.log(`  bob session-scope results: ${bobHits.length}  (expect 1, bob's own session record)`);
 
   console.log();
   console.log("fusion: relevance + importance + recency. per-product weight tuning.");
