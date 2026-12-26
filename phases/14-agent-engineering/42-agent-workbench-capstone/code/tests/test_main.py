@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import ast
+import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,6 +23,15 @@ def generate(target: Path) -> subprocess.CompletedProcess[str]:
     )
     return subprocess.run(
         [sys.executable, "-X", "warn_default_encoding", "-W", "error::EncodingWarning", "-c", program, str(target)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+    )
+
+
+def run_gate(pack: Path, task_id: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, str(pack / "scripts" / "verify_agent.py"), task_id],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -82,6 +93,36 @@ class GeneratedPackEncodingTest(unittest.TestCase):
             "open('a', 'a', encoding='utf-8')\n"
         )
         self.assertEqual(calls_without_encoding(source), [])
+
+
+class VerificationGateEvidenceTest(unittest.TestCase):
+    def test_gate_blocks_task_without_scope_contract(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "agent-workbench-pack"
+            shutil.copytree(COMMITTED / "scripts", pack / "scripts")
+            result = run_gate(pack, "T-404")
+            self.assertEqual(result.returncode, 1, result.stdout)
+            report = json.loads(result.stdout)
+            self.assertFalse(report["passed"])
+            finding = {
+                "code": "acceptance.empty",
+                "severity": "block",
+                "detail": "no acceptance criteria in outputs/scope/closed/T-404.json",
+            }
+            self.assertEqual(report["findings"], [finding])
+
+    def test_gate_passes_when_acceptance_command_ran_clean(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pack = Path(tmp) / "agent-workbench-pack"
+            shutil.copytree(COMMITTED / "scripts", pack / "scripts")
+            contract = pack / "outputs" / "scope" / "closed" / "T-001.json"
+            contract.parent.mkdir(parents=True)
+            contract.write_text(json.dumps({"acceptance_criteria": ["python3 -m unittest"]}), encoding="utf-8")
+            record = {"command": ["python3", "-m", "unittest"], "exit_code": 0}
+            (pack / "feedback_record.jsonl").write_text(json.dumps(record) + "\n", encoding="utf-8")
+            result = run_gate(pack, "T-001")
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(json.loads(result.stdout)["findings"], [])
 
 
 if __name__ == "__main__":

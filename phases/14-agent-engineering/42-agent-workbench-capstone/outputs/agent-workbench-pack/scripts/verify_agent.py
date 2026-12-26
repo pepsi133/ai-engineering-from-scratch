@@ -63,11 +63,15 @@ def check_rules(rule_report: list[dict]) -> list[dict]:
 
 
 def run_checks(task_id: str) -> dict[str, object]:
-    accept = list(_load_json(ROOT / f"outputs/scope/closed/{task_id}.json", {}).get("acceptance_criteria", []))
+    contract = f"outputs/scope/closed/{task_id}.json"
+    accept = list(_load_json(ROOT / contract, {}).get("acceptance_criteria", []))
     feedback = _load_jsonl(ROOT / "feedback_record.jsonl")
     scope_report = _load_json(ROOT / f"outputs/scope/closed/{task_id}.report.json", {})
     rule_report = _load_json(ROOT / "outputs/rule_report.json", [])
     findings = check_acceptance(accept, feedback) + check_scope(scope_report) + check_rules(rule_report)
+    if not accept:
+        findings.append({"code": "acceptance.empty", "severity": "block",
+                         "detail": f"no acceptance criteria in {contract}"})
     return {"task_id": task_id, "passed": not any(f["severity"] == "block" for f in findings), "findings": findings}
 
 

@@ -57,7 +57,7 @@ L20 = P19/20-agent-harness-loop-contract, L21 = P19/21-tool-registry-schema-vali
 - --force: PACK/bin/install.sh:19-21; P14/42-agent-workbench-capstone/docs/en.md:78
 - init_agent.py probes: PACK/scripts/init_agent.py:24-54
 - run_with_feedback.py, feedback_record.jsonl: PACK/scripts/run_with_feedback.py:13, 52-53
-- verify_agent.py exit 1 on block: PACK/scripts/verify_agent.py:71, 83-85
+- verify_agent.py exit 1 on block: PACK/scripts/verify_agent.py:75, 87-89
 - generate_handoff.py handoff.json, handoff.md: PACK/scripts/generate_handoff.py:68-71, 107
 
 ## The seven workbench surfaces
