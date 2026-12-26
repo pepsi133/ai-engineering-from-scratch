@@ -220,6 +220,16 @@ Rules for the table:
 After the table, add one sentence with the estimated total: "Your personalized
 path: ~X hours across Y phases."
 
+If the repo is cloned, tell the learner to run the course setup check for
+their entry point before the first lesson:
+`python3 phases/00-setup-and-tooling/01-dev-environment/code/verify.py --route <route> --show-later`.
+Use `ml-foundations` for Phases 1, 3 and 7, `llm-engineering` for Phase 11,
+and `agents` for Phase 14. The check's `Next:` line names the first lesson of
+that route, but the learner still starts at the entry phase from the table. A
+`LATER` line names a tool that a later lesson needs, with its Fix command. If
+a required check fails, recommend Dev Environment (Phase 0, Lesson 1) first,
+and keep Phase 0 "Skip" in the table.
+
 Then add a brief recommendation: which phase to start with, and what to focus
 on first based on their weakest area.
 
