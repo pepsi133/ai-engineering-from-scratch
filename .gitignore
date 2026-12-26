@@ -58,6 +58,23 @@ mlruns/
 .gstack/
 .lesson-screen/
 
+# Learner state that the tutor skills write in the clone.
+/LEARNING.md
+/LEARNING-[0-9]*.md
+/MCP-LEARNING.md
+/MCP-ENGINEERING-LEARNING.md
+/AGENT-SKILLS-LEARNING.md
+/REVERSE-ENGINEERING-LEARNING.md
+/INTERVIEW-LEARNING.md
+/INTERVIEW-LEARNING-[0-9]*.md
+/PROJECTS-LEARNING.md
+/CLAUDE-CERTIFICATION.md
+/CLAUDE-CERTIFICATION-*-[0-9]*.md
+/MCPA-CERTIFICATION.md
+/MCPA-CERTIFICATION-[0-9]*.md
+/AWS-CERTIFICATION.md
+/GOOGLE-CERTIFICATION.md
+
 .link-cache.json
 .claude/
 
