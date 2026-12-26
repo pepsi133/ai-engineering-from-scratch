@@ -129,6 +129,10 @@ def main():
             rsets = {"R0 none": []}
         for rname, rules in rsets.items():
             for op in op_list:
+                if bname == "FS vm=False" and op[1] in ("write_file", "edit_file", "delete"):
+                    rows.append({"outcome": "SKIPPED", "backend": bname, "rules": rname, "op": op[0], "tool": op[1]})
+                    print(f"{bname:12} | {rname:22} | {op[0]:28} | SKIPPED    | not run on real host paths", flush=True)
+                    continue
                 r = run_case(mk, rules, op)
                 r.update({"backend": bname, "rules": rname, "op": op[0], "tool": op[1]})
                 rows.append(r)
